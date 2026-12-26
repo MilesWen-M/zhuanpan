@@ -30,7 +30,7 @@
 @media(max-width:690px){ .dial{width:min(100%,292px)} }
 </style>
 <main><header><div>💕</div><h1>甜蜜家务转盘</h1><p>今天谁来做？交给好运决定！</p><button class="sound-toggle" id="sound" aria-pressed="true">🔊 音效开启</button></header>
-<section class="card"><div class="wheelbox"><div class="dial"><canvas class="wheel" id="wheel" width="720" height="720" aria-label="两人各占一半的转盘"></canvas><div class="hub" aria-hidden="true">♥</div><div class="pointer" aria-hidden="true"></div></div><p class="small">两人各 50% 的机会 · 指针指向执行者</p></div>
+<section class="card"><div class="wheelbox"><div class="dial"><canvas class="wheel" id="wheel" width="720" height="720" aria-label="十格交替的转盘，两人各占五格"></canvas><div class="hub" aria-hidden="true">♥</div><div class="pointer" aria-hidden="true"></div></div><p class="small">十格交替 · 两人各 50% · 指针指向执行者</p></div>
 <div><div class="names"><div><label for="a">昵称 A</label><input id="a" maxlength="12" value="宝贝 A"></div><div><label for="b">昵称 B</label><input id="b" maxlength="12" value="宝贝 B"></div></div>
 <label for="task">这次要做什么？</label><input id="task" maxlength="60" placeholder="例如：洗碗" value="洗碗">
 <div class="chips" id="chips"></div>
@@ -56,21 +56,23 @@ function draw(){
   ctx.lineTo(x+Math.cos(a)*330,y+Math.sin(a)*330);ctx.strokeStyle=major?'#92566a':'#b57578';ctx.lineWidth=major?3:2;ctx.stroke();
  }
  disc(306,'#804459');disc(301,'#f5d5bc');
- for(let i=0;i<2;i++){
-  let a=-Math.PI+i*Math.PI;
-  ctx.save();ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,296,a,a+Math.PI);ctx.closePath();ctx.clip();
+ for(let i=0;i<10;i++){
+  const owner=i%2,step=Math.PI/5,a=-Math.PI/2-step/2+i*step;
+  ctx.save();ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,296,a,a+step);ctx.closePath();ctx.clip();
   let g=ctx.createRadialGradient(245,130,10,365,390,405);
-  let colors=i?['#e6d8ff','#b6a0eb','#896dc6','#7259ad']:['#ffd4df','#f294b3','#d25d89','#ad3e70'];
+  let colors=owner?['#e6d8ff','#b6a0eb','#896dc6','#7259ad']:['#ffd4df','#f294b3','#d25d89','#ad3e70'];
   [0,.38,.78,1].forEach((v,k)=>g.addColorStop(v,colors[k]));ctx.fillStyle=g;ctx.fillRect(50,50,620,620);
   let shine=ctx.createLinearGradient(0,70,0,390);shine.addColorStop(0,'#ffffff70');shine.addColorStop(.7,'#ffffff12');shine.addColorStop(1,'#ffffff00');
   ctx.fillStyle=shine;ctx.fillRect(50,50,620,400);ctx.restore();
-  ctx.save();ctx.translate(x,y);ctx.rotate(i*Math.PI);ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.shadowColor='#71335288';ctx.shadowBlur=4;ctx.shadowOffsetY=3;
-  ctx.fillStyle='#fff1f4';ctx.font='bold 39px system-ui';ctx.fillText(n[i],0,-205,220);
-  ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.font='bold 23px system-ui';ctx.fillStyle='#fff0dc';ctx.fillText('50%',0,-157);ctx.restore();
+  ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,296,a,a+step);ctx.closePath();
+  ctx.strokeStyle='#fff1dcaa';ctx.lineWidth=3;ctx.stroke();
+  ctx.save();ctx.translate(x,y);ctx.rotate(i*step);ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.shadowColor='#713352aa';ctx.shadowBlur=4;ctx.shadowOffsetY=3;
+  ctx.fillStyle='#fff1f4';ctx.font='bold 28px system-ui';ctx.fillText(n[owner],0,-209,112);
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.font='bold 18px system-ui';ctx.fillStyle='#fff0dc';ctx.fillText('10%',0,-178);ctx.restore();
  }
  ctx.beginPath();ctx.arc(x,y,294,0,Math.PI*2);ctx.strokeStyle='#ffffff70';ctx.lineWidth=3;ctx.stroke();
- ctx.beginPath();ctx.moveTo(64,y);ctx.lineTo(656,y);ctx.strokeStyle='#fff1dcaa';ctx.lineWidth=3;ctx.stroke();
+
 }
 ['洗碗','收垃圾','拖地','洗衣服','收衣服','换床单'].forEach(t=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('task').value=t};$('chips').append(b)});
 $('a').oninput=$('b').oninput=draw;
@@ -155,7 +157,7 @@ $('celebration').addEventListener('close',()=>{
  const cv=$('fireworks');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
 });
 
-$('go').onclick=()=>{if(busy)return;let task=$('task').value.trim();if(!task){$('task').focus();$('result').textContent='先填写要做的事吧。';return}busy=true;let n=names(),rand=new Uint32Array(2);crypto.getRandomValues(rand);let winner=rand[0]%2;let target=(winner?180:0)+(rand[1]/4294967296*100-50);let current=((rotation%360)+360)%360;rotation+=360*(9+rand[0]%3)+((360-target-current+360)%360);c.style.transform='rotate('+rotation+'deg)';document.querySelectorAll('input,button').forEach(e=>e.disabled=true);$('result').textContent='好运转动中…';let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;spinSound(reduced);setTimeout(()=>{let strong=document.createElement('strong');strong.textContent='💕 '+n[winner]+' 来执行';$('result').replaceChildren(strong,document.createTextNode('任务：'+task));records.unshift(new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+' · '+n[winner]+' — '+task);render();busy=false;document.querySelectorAll('input,button').forEach(e=>e.disabled=false);celebrate(n[winner],task)},reduced?200:6600)};
+$('go').onclick=()=>{if(busy)return;let task=$('task').value.trim();if(!task){$('task').focus();$('result').textContent='先填写要做的事吧。';return}busy=true;let n=names(),rand=new Uint32Array(3);crypto.getRandomValues(rand);let winner=rand[0]%2;let sector=2*Math.floor(rand[1]/4294967296*5)+winner;let target=sector*36+(rand[2]/4294967296*24-12);let current=((rotation%360)+360)%360;rotation+=360*(9+rand[0]%3)+((360-target-current+360)%360);c.style.transform='rotate('+rotation+'deg)';document.querySelectorAll('input,button').forEach(e=>e.disabled=true);$('result').textContent='好运转动中…';let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;spinSound(reduced);setTimeout(()=>{let strong=document.createElement('strong');strong.textContent='💕 '+n[winner]+' 来执行';$('result').replaceChildren(strong,document.createTextNode('任务：'+task));records.unshift(new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+' · '+n[winner]+' — '+task);render();busy=false;document.querySelectorAll('input,button').forEach(e=>e.disabled=false);celebrate(n[winner],task)},reduced?200:6600)};
 draw();
 </script></html>
 
